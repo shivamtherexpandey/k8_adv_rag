@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph Ingestion[Offline ingestion — load.py]
+    A[Raw Kubernetes website Markdown<br/>knowledge_base/website/content/en/docs/concepts] --> B[Clean frontmatter, Hugo shortcodes<br/>and excess whitespace]
+    B --> C[Heading and paragraph chunking<br/>up to 600 whitespace-delimited words]
+    C --> D[Attach source and chunk metadata]
+    D --> E[BAAI/bge-small-en-v1.5<br/>normalized chunk embeddings]
+    E --> F[(MongoDB<br/>k8s_rag.chunks_v1<br/>text + metadata + embedding)]
+  end
+
+  subgraph Retrieval[Per search process — search.py]
+    F --> G[Load all stored chunks]
+    G --> H[Build in-memory FAISS<br/>IndexFlatIP]
+    G --> I[Build in-memory BM25<br/>keyword index]
+    Q[User question] --> X[Gemini 2.5 Flash<br/>query expansion]
+    X --> J[Expanded query]
+    J --> K[FAISS dense search<br/>top 15, score at least 0.70]
+    J --> L[BM25 lexical search<br/>top 15 positive scores]
+    H --> K
+    I --> L
+    K --> M[Merge and deduplicate]
+    L --> M
+    G --> N[Neighbor lookup by source<br/>one chunk either side]
+    M --> O[Add adjacent chunks]
+    N --> O
+    O --> P[BAAI/bge-reranker-base<br/>cross-encoder reranking, top 10]
+    P --> R[Gemini 2.5 Flash<br/>context-grounded answer]
+    J --> R
+    R --> S[Answer in CLI]
+  end

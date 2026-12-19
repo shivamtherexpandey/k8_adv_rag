@@ -1,3 +1,4 @@
+import os
 import faiss
 import numpy as np
 from google.genai import Client
@@ -15,7 +16,7 @@ MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "k8s_rag"
 COLLECTION_NAME = "chunks_v1"
 
-GEMINI_API_KEY = "<gemini_key>"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GENERATION_MODEL = "gemini-2.5-flash"
 model_client = Client(api_key=GEMINI_API_KEY)
 
